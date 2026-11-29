@@ -1,2 +1,13 @@
-# AppLauncher
-Windows 桌面快捷方式与文件收纳工具
+# AppLauncher 应用库
+
+Windows 桌面快捷方式和文件收纳工具，支持拖入移出、分类、命名分组，以及收回应用更新后重新创建的重复快捷方式。
+
+## 构建
+
+在装有 .NET Framework 4.8 的 Windows 上，从项目目录运行以下 PowerShell 命令。
+
+```powershell
+.\build.ps1
+```
+
+构建后运行 AppLibrary.exe。详细操作见[使用说明](使用说明.md)。
