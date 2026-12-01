@@ -16,7 +16,7 @@
     <Reference Include="Microsoft.VisualBasic"/>
     <Compile Include="Main.cs"/><Compile Include="Ui.cs"/><Compile Include="Dialogs.cs"/>
     <Compile Include="Preview.cs"/><Compile Include="Services.cs"/><Compile Include="DesktopShortcuts.cs"/><Compile Include="AssemblyInfo.cs"/><Compile Include="Groups.cs"/><Compile Include="GridGroups.cs"/><Compile Include="GroupUi.cs"/>
-    <Content Include="logo.png"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <EmbeddedResource Include="logo.png"><LogicalName>AppLibrary.logo.png</LogicalName></EmbeddedResource>
     <Content Include="app.ico"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>

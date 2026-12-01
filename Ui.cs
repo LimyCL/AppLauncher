@@ -1086,7 +1086,7 @@ namespace AppLibrary
             MinimumSize = new Size(Theme.S(820), Theme.S(540));
             BackColor = Theme.Bg;
             ShowInTaskbar = true;
-            try { Icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app.ico")); }
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch { }
 
             BuildUi();
@@ -1266,8 +1266,8 @@ namespace AppLibrary
             if (logoImage != null) return logoImage;
             try
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logo.png");
-                if (File.Exists(path)) logoImage = Image.FromFile(path);
+                using (var stream = typeof(MainForm).Assembly.GetManifestResourceStream("AppLibrary.logo.png"))
+                using (var image = Image.FromStream(stream)) logoImage = new Bitmap(image);
             }
             catch
             {
@@ -1447,7 +1447,7 @@ namespace AppLibrary
             if (transferring) return;
             string where = currentCategory == null ? "全部收纳" : currentCategory;
             pageTitle.Text = where;
-            pageHint.Text = currentCategory == null ? "拖入即移入 · 拖出即移出 · 选择分类后可创建分组" : "新建分组整理不同软件 · 拖到对应分区即可归组 · 分组标题右键管理";
+            pageHint.Text = currentCategory == null ? "拖入会移动原文件 · 向外拖动时按 Ctrl 可复制" : "从桌面拖入会移动原文件 · 库内拖动可调整分组";
             int total = allItems.Count;
             if (total == 0)
             {

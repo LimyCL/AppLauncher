@@ -9,7 +9,7 @@ namespace AppLibrary
 {
     internal sealed class DesktopPreferences
     {
-        public bool Personal = true;
+        public bool Personal;
         public bool Shared;
         public Dictionary<string, string> Keep = new Dictionary<string, string>();
     }
