@@ -127,7 +127,7 @@ namespace AppLibrary
                         if (!observed.TryGetValue(path, out previous) || previous != stamp) continue;
                         lock (gate) { if (options.Keep.TryGetValue(path, out previous) && previous == stamp) continue; }
                         foreach (string match in list)
-                            if (Collect(path, match, stamp, common)) { failed.Remove(path); break; }
+                            if (Collect(path, match, stamp, common, list.Count == 1)) { failed.Remove(path); break; }
                     }
                     catch (Exception ex)
                     {
@@ -139,30 +139,48 @@ namespace AppLibrary
             }
             observed.Clear(); foreach (var entry in next) observed.Add(entry.Key, entry.Value);
         }
-        private bool Collect(string source, string library, string stamp, bool common)
+        private bool Collect(string source, string library, string stamp, bool common, bool unique)
         {
             if ((File.GetAttributes(source) & FileAttributes.ReparsePoint) != 0 || (File.GetAttributes(library) & FileAttributes.ReparsePoint) != 0) return false;
             using (var desktopFile = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
-            using (var libraryFile = File.Open(library, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var libraryFile = File.Open(library, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
             {
                 if (Stamp(source) != stamp || desktopFile.Length < 76 || libraryFile.Length < 76) return false;
                 // A link requesting elevation is a different launch action.
                 desktopFile.Position = libraryFile.Position = 21;
                 if ((desktopFile.ReadByte() & 32) != (libraryFile.ReadByte() & 32)) return false;
                 string[] a = ReadLink(source), b = ReadLink(library);
-                if (a == null || b == null || !string.Equals(a[0], b[0], StringComparison.OrdinalIgnoreCase)
-                    || a[1] != b[1] || !string.Equals(a[2], b[2], StringComparison.OrdinalIgnoreCase) || a[3] != b[3]) return false;
+                if (a == null || b == null || !File.Exists(a[0])) return false;
+                bool identical = string.Equals(a[0], b[0], StringComparison.OrdinalIgnoreCase)
+                    && a[1] == b[1] && string.Equals(a[2], b[2], StringComparison.OrdinalIgnoreCase) && a[3] == b[3];
+                if (!identical && !(unique && !File.Exists(b[0]) && SameProgramName(a[0], b[0]))) return false;
                 lock (gate)
                 {
                     string kept;
                     if (stopped || !Enabled(common) || (options.Keep.TryGetValue(source, out kept) && kept == stamp)) return false;
                     string folder = Path.Combine(archive, common ? "公共桌面" : "个人桌面");
                     Directory.CreateDirectory(folder);
+                    if (!identical)
+                    {
+                        string temporary = Path.Combine(Path.GetDirectoryName(library), Guid.NewGuid().ToString("N") + ".tmp");
+                        try
+                        {
+                            File.Copy(source, temporary);
+                            File.Replace(temporary, library, Store.UniquePath(folder, "旧版-" + Path.GetFileName(library)));
+                        }
+                        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+                    }
                     string dest = Store.UniquePath(folder, Path.GetFileName(source));
                     File.Move(source, dest);
                 }
                 Shell.Deleted(source); return true;
             }
+        }
+        private static bool SameProgramName(string first, string second)
+        {
+            string a = Path.GetFileNameWithoutExtension(first).Replace("_", "").Replace("-", "");
+            string b = Path.GetFileNameWithoutExtension(second).Replace("_", "").Replace("-", "");
+            return a.Length > 0 && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
         }
         private static string[] ReadLink(string path)
         {
@@ -173,7 +191,7 @@ namespace AppLibrary
                 link = ((dynamic)shell).CreateShortcut(path);
                 dynamic shortcut = link;
                 string target = shortcut.TargetPath;
-                if (string.IsNullOrEmpty(target) || !Path.IsPathRooted(target) || !string.Equals(Path.GetExtension(target), ".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(target)) return null;
+                if (string.IsNullOrEmpty(target) || !Path.IsPathRooted(target) || !string.Equals(Path.GetExtension(target), ".exe", StringComparison.OrdinalIgnoreCase)) return null;
                 return new string[] { Path.GetFullPath(target), shortcut.Arguments, shortcut.WorkingDirectory, Convert.ToString(shortcut.WindowStyle) };
             }
             finally
